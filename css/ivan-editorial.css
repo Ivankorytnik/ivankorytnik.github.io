@@ -674,9 +674,12 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
   line-height: 1.3;
 }
 #taxi-expertise .profile-text p:last-child {
-  padding-top: 22px;
+  padding-top: 12px;
   padding-bottom: 0;
+  border-top: 0;
 }
+/* Пробел перед стрелкой в кнопках первого экрана */
+.hero .button span[aria-hidden="true"] { margin-left: .3em; }
 
 /* 4. Длина строк: профиль и описания опыта не длиннее ~65 знаков */
 #about .profile-text p { max-width: 64ch; }
@@ -700,18 +703,18 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 
 @media (max-width: 760px) {
   /* 2. Мобильная шапка: компактная, закреплена, кнопка «Связаться» всегда видна */
-  html { scroll-padding-top: 112px; }
+  html { scroll-padding-top: 104px; }
   .header { position: sticky; top: 0; }
   .header__inner {
     position: relative;
     align-items: flex-start;
     gap: 0;
-    padding: 6px 0 2px;
+    padding: 4px 0 0;
   }
   .logo {
     display: inline-flex;
     align-items: center;
-    min-height: 48px;
+    min-height: 44px;
     font-size: 23px;
   }
   .nav,
@@ -731,14 +734,13 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
   .nav a::after { bottom: 8px; }
   .nav .nav__contact {
     position: absolute;
-    top: 6px;
+    top: 4px;
     right: 0;
     min-height: 44px;
-    margin: 2px 0 0;
+    margin: 0;
     padding: 0 14px;
     font-size: 13px;
   }
-  .nav .nav__contact:hover { background: var(--editorial-ink); color: #fff; }
 
   /* 1. Основная кнопка на первом экране 390×844 и 360×800 */
   .hero { padding-top: 32px; }
@@ -754,4 +756,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 @media (max-width: 420px) {
   .nav { gap: 0 8px; }
   .nav a { font-size: 13px; }
+}
+@media (max-width: 760px) and (hover: none) {
+  .nav .nav__contact:hover { background: transparent; color: var(--editorial-ink); }
 }

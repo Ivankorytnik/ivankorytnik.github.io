@@ -13,7 +13,7 @@
 #manager-performance .mgr-series-table td span[data-metric]:hover{outline:1px solid var(--metric-ink);outline-offset:-1px}
 .manager-metric-legend{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 0;padding:0;list-style:none}
 .manager-metric-legend li{padding:3px 8px;border-radius:5px;color:var(--metric-ink);background:var(--metric-fill);font-size:12px;font-weight:650}
-</style><style id="market-taxi-embedded-style">#market-taxi-calculator{display:block;width:100%;height:78vh;min-height:450px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}#market-taxi .sectiontop{flex-wrap:wrap}</style></head>
+</style><style id="market-taxi-embedded-style">#market-taxi-calculator{display:block;width:100%;height:78vh;min-height:450px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}#market-taxi .sectiontop{flex-wrap:wrap}</style><style id="b2b-help-style">.b2b-explain{display:inline-grid;place-items:center;vertical-align:middle;flex:none;width:17px;height:17px;padding:0;border:1px solid #86aaa9;border-radius:50%;background:#eef6f5;color:#00595a;font:700 11px/1 system-ui;cursor:help;white-space:nowrap}.b2b-explain:hover,.b2b-explain:focus-visible,.b2b-explain[aria-expanded=true]{background:#006b6c;color:white;border-color:#006b6c}.b2b-explain:focus-visible{outline:2px solid #006b6c;outline-offset:3px}.b2b-explain-pop{position:fixed;z-index:20;width:max-content;max-width:min(330px,calc(100vw - 16px));padding:9px 11px;border-radius:8px;color:#fff;background:#173334;font:13px/1.45 system-ui;box-shadow:0 6px 20px #0003;pointer-events:none}.b2b-explain-pop[hidden]{display:none}</style></head>
 <body><header class="mast shell"><div class="meta"><span>Mr. Atom / Коммерция</span><span class="paper">Концепт · пример данных</span></div><h1>Продажи B2B</h1><p class="note">Отдельный HTML для согласования. Демо-выпуск 18.12.2026.</p></header>
 <div class="tabsbg"><nav class="tabs shell" aria-label="Разделы продаж B2B"><a href="#overview" aria-current="page">Обзор</a><a href="#carsharing">Каршеринг</a><a href="#taxi">Такси</a><a href="#corporate">Корпораты</a><a href="#aggregators">Агрегаторы</a><a href="#market">Рынок сегментов</a><a href="#management">Менеджмент</a><a href="#attributes">Атрибуты</a></nav></div>
 <main class="shell">
@@ -857,4 +857,79 @@ function managerLine(ps,selected,series,title){
  let lastWidth=0;const rerender=()=>{const w=document.getElementById('management')?.clientWidth||0;if(w&&Math.abs(w-lastWidth)>40){lastWidth=w;refreshManagers();}};
  document.addEventListener('b2b-management-visible',rerender);addEventListener('resize',rerender);rerender();
 
-})();</script><script>(function(){const fix=l=>{for(const r of l.children){const b=r.querySelector('b'),i=r.querySelector('i');if(!b||!i)continue;const v=parseFloat(b.textContent.replace(/\s|\u00a0|%/g,'').replace(',','.'));r.style.setProperty('--p',Number.isFinite(v)?v:0);r.style.setProperty('--c',i.style.background||'#006b6c');}};document.querySelectorAll('.share-legend').forEach(l=>{fix(l);new MutationObserver(()=>fix(l)).observe(l,{childList:true,subtree:true,characterData:true});});})();</script><script id="market-taxi-resize">(()=>{const frame=document.getElementById('market-taxi-calculator');addEventListener('message',e=>{if(e.source!==frame.contentWindow||e.origin!=='null'||e.data?.type!=='atom-taxi-height')return;const height=e.data.height;if(!Number.isInteger(height)||height<120||height>30000)return;frame.style.height=height+'px';});})();</script></body></html>
+})();</script><script>(function(){const fix=l=>{for(const r of l.children){const b=r.querySelector('b'),i=r.querySelector('i');if(!b||!i)continue;const v=parseFloat(b.textContent.replace(/\s|\u00a0|%/g,'').replace(',','.'));r.style.setProperty('--p',Number.isFinite(v)?v:0);r.style.setProperty('--c',i.style.background||'#006b6c');}};document.querySelectorAll('.share-legend').forEach(l=>{fix(l);new MutationObserver(()=>fix(l)).observe(l,{childList:true,subtree:true,characterData:true});});})();</script><script id="market-taxi-resize">(()=>{const frame=document.getElementById('market-taxi-calculator');addEventListener('message',e=>{if(e.source!==frame.contentWindow||e.origin!=='null'||e.data?.type!=='atom-taxi-height')return;const height=e.data.height;if(!Number.isInteger(height)||height<120||height>30000)return;frame.style.height=height+'px';});})();</script><script id="b2b-help-script">(()=>{
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const tip=document.createElement('div');tip.id='b2b-explain-tooltip';tip.className='b2b-explain-pop';tip.hidden=true;tip.setAttribute('role','tooltip');document.body.append(tip);
+let anchor=null, pinned=false;
+function close(){if(anchor){anchor.removeAttribute('aria-describedby');anchor.setAttribute('aria-expanded','false');}anchor=null;pinned=false;tip.hidden=true;}
+function place(){if(!anchor?.isConnected||!anchor.getClientRects().length){close();return;}const r=anchor.getBoundingClientRect();const w=tip.offsetWidth,h=tip.offsetHeight,gap=8;
+ tip.style.left=Math.max(gap,Math.min(innerWidth-w-gap,r.left+r.width/2-w/2))+'px';
+ tip.style.top=Math.max(gap,Math.min(innerHeight-h-gap,r.bottom+h+gap<=innerHeight?r.bottom+gap:r.top-h-gap))+'px';
+}
+function open(el,value){if(anchor!==el)close();anchor=el;tip.textContent=value;tip.hidden=false;el.setAttribute('aria-describedby',tip.id);el.setAttribute('aria-expanded','true');place();}
+function add(host,label,value){if(!host||host.querySelector(':scope > .b2b-explain'))return;
+ const b=document.createElement('button');b.type='button';b.className='b2b-explain';b.textContent='?';b.setAttribute('aria-label','Пояснение: '+label);b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls',tip.id);
+ b.addEventListener('mouseenter',()=>{if(!pinned)open(b,value);});
+ b.addEventListener('mouseleave',()=>{if(anchor===b&&!pinned&&document.activeElement!==b)close();});
+ b.addEventListener('focus',()=>{if(!pinned||anchor===b)open(b,value);});
+ b.addEventListener('blur',()=>{if(anchor===b)close();});
+ b.addEventListener('click',()=>{if(anchor===b&&pinned){close();return;}open(b,value);pinned=true;});
+ host.append(' ',b);
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&anchor){e.preventDefault();close();}});
+document.addEventListener('click',e=>{if(anchor&&!e.target.closest('.b2b-explain'))close();});
+addEventListener('resize',()=>{if(anchor)place();});document.addEventListener('scroll',()=>{if(anchor)place();},true);
+addEventListener('hashchange',close);addEventListener('popstate',close);
+const headings={
+ 'План производства, план продаж, резерв и выдачи':'План производства и план продаж здесь условные. Резерв и выдачи берутся из демотаблицы проектов. Красный столбец означает, что план продаж выше плана производства.',
+ 'Продвижение по воронке':'Это снимок сделок на этапах, а не скорость или конверсия переходов. Нажми этап, чтобы увидеть его сделки. Потенциал включает только известные объёмы; пропуски показаны отдельно.',
+ 'Потенциал, резерв и выдачи по проектам':'В каждом периоде три числа в автомобилях: общий потенциал, резерв до выдачи и фактическая выдача. Резерв и выдачи уже входят в потенциал. Суммы сегментов видны даже в свёрнутом виде.',
+ 'Доли вертикалей B2B':'В режиме «Сделки» доля считается по числу записей, включая лиды и закрытые; даты не влияют. В режиме «Автомобили» сравниваются объёмы за выбранный период. В демо план подставлен вместо прогноза, резерв вместо машин в производстве.',
+ 'Покрытие плана продаж':'Сначала считаем выдачи в пределах плана, потом резерв, который закрывает остаток. Всё, чего не хватило, показано отдельно. Сверхплановые выдачи и резерв не увеличивают круг и вынесены в примечание.',
+ 'План и пайплайн по кварталам':'График показывает условный сценарий этого сегмента: план, ранние стадии, резерв и выдачи. Это иллюстрация на демоданных, не оперативный отчёт.',
+ 'Сделки и автомобили по менеджерам':'Сделки здесь без лидов, но включают закрытые и отказы. Потенциал и резерв берутся по активным; выдачи по закрытым выдачей. Распределение по людям и датам условное, не оценка сотрудников.',
+ 'Движение сделок по воронке':'Считаем события смены этапа, включая возвраты и отказы. Одна сделка может дать несколько переходов. Это история действий, а не количество уникальных сделок.',
+ 'Активность менеджеров':'Завершённые встречи, звонки и письма показаны по типам. Назначенные, но не завершённые события идут отдельным числом. Смена этапа воронки событием активности здесь не считается.',
+ 'События по периодам':'Для каждого менеджера за каждый период показана пара: выполнено и назначено. Числа относятся к общему диапазону дат вверху вкладки.',
+ 'Рынок сегментов':'Здесь оцениваем размер внешнего рынка, а не свои продажи или число заявок. Где источника нет, стоит «Нет данных». Калькулятор рынка такси открывается отдельно от вкладки его продаж.',
+ 'Менеджмент':'Общий фильтр сверху задаёт менеджеров, даты и группировку для всех графиков и таблиц этой вкладки. Данные демонстрационные.',
+ 'Агрегаторы':'Это справочник операторов. Если агрегатор участвует в сделке сегмента, она уже учтена там и здесь не прибавляется второй раз.',
+ 'Атрибуты':'Справочник для ТЗ: рядом с показателем заполняются поля ЭЛМА и Альфа-Авто и комментарий. Введённое хранится только в этом браузере и по ссылке другим не передаётся.',
+ 'Рынок такси 2027':'Калькулятор оценивает продажи при выбранной скорости обновления парка и доле АТОМ. Базовые 5% являются сценарием, не фактом и не обязательством. Подробное обоснование есть внутри калькулятора.'
+};
+const kpis={
+ 'Выдано / план продаж':'Слева фактическая выдача за выбранный квартал, справа целевой план продаж. Процент равен выдачам, делённым на план. Если плана нет или он равен нулю, процент не показывается.',
+ 'Зарезервировано к выдаче':'Машины, которые зарезервированы к выдаче за выбранный квартал и ещё не выданы. Число сделок с резервом и число автомобилей могут отличаться.',
+ 'Не покрыто резервом до плана':'План продаж минус выдачи и запас резерва за этот квартал. Отрицательный остаток показываем как ноль. В общем итоге избыток в одном сегменте может скрыть нехватку в другом; смотри разбивку.',
+ 'Активные сделки, весь портфель':'Уникальные незакрытые сделки на этапах 2–9, без лидов, завершённых выдачей и отказов. Это весь портфель, поэтому выбор квартала эту карточку не меняет.',
+ 'Потенциал':'Объём автомобилей в активных сделках, где он указан. Это не обещание продажи; неизвестный объём не считаем нулём.',
+ 'Зарезервировано':'Показанный в демо объём активных сделок с этапа резерва до выдачи. Это не подтверждённое число машин в производстве.',
+ 'Выдано в активных':'Частичные выдачи по сделкам, которые ещё не закрыты. Полностью выданные и закрытые сделки здесь не учитываются.'
+};
+for(const el of $$('main > section:not(#market-taxi) h2,main > section:not(#market-taxi) h3,#market-taxi-title')){const label=el.textContent.trim();if(headings[label])add(el,label,headings[label]);}
+for(const el of $$('main .tile > small:first-child, .kpi-active-breakdown dt')){const label=el.textContent.trim();if(kpis[label])add(el,label,kpis[label]);}
+for(const [id,message] of Object.entries({
+ 'carsharing-title':'Руководительский срез по каршерингу. Показаны только записи этого сегмента; расчёты и объёмы демонстрационные.',
+ 'taxi-title':'Это сделки в сегменте такси, не размер рынка. Рыночный расчёт открывается из вкладки «Рынок сегментов».',
+ 'corporate-title':'Руководительский срез по корпоративным клиентам. Это не оценка всего рынка корпоративных парков.',
+ 'overview-quarter-chart':'Группировка меняет масштаб времени. Недельные и месячные цифры разложены условно; квартальные итоги сохраняются.'
+})){const el=document.getElementById(id);if(el?.tagName==='H2')add(el,el.textContent.trim(),message);}
+for(const card of $$('#market .grid3 .box h3')){const title=card.textContent.trim();add(card,title,title.startsWith('Такси')?'Нажми «Такси», чтобы открыть калькулятор рынка на этом же сайте. Ссылка «Смотреть сделки» открывает уже внутренний срез продаж.':'Карточка для внешних рыночных оценок. Если цифр нет, это значит, что источник не подтверждён, а не что рынок равен нулю.');}
+const defs={
+ 'Сделки':'Количество сделок. В воронке процент считается от записей на выбранных этапах, а не от предыдущего этапа.',
+ 'Потенциал, авто':'Сумма автомобилей по сделкам с известным объёмом на этом этапе. Сделки без указанного объёма посчитаны отдельно.',
+ 'Пот.':'Общий потенциальный объём проекта в автомобилях. Резерв и выдачи входят в него.',
+ 'Резерв':'Автомобили, которые зарезервированы, но ещё не выданы. Это не факт производства.',
+ 'Выдано':'Автомобили, выдача которых учитывается по акту. Здесь показаны демонстрационные объёмы.',
+ 'Выполнено':'Число завершённых встреч, звонков и писем за выбранный период.',
+ 'Назначено':'События, которые назначены, но не отмечены выполненными.'
+};
+function dynamic(){
+ if(anchor&&!anchor.isConnected)close();
+ for(const el of $$('.stage-potential-head span, .tri-table thead th, #manager-activity thead th, #manager-activity h4')){
+  if(el.querySelector(':scope > .b2b-explain'))continue;const label=el.textContent.trim(),message=defs[label]||headings[label];if(message)add(el,label,message);
+ }
+}
+dynamic();const mo=new MutationObserver(dynamic);
+for(const el of $$('#overview,#carsharing,#taxi,#corporate,#manager-activity'))mo.observe(el,{childList:true,subtree:true});
+})();</script></body></html>

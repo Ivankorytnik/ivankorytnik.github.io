@@ -1543,7 +1543,7 @@ function aggregate(records,scope,periods){
     return {...period,scheduled,done};
   });
 }
-const selectors={overview:'#project-quarter-plan',carsharing:'#carsharing-quarter-plan',taxi:'#taxi-quarter-plan',corporate:'#corporate-quarter-plan',aggregators:'.sectiontop'};
+const selectors={overview:'#project-quarter-plan',carsharing:'#carsharing-quarter-plan',taxi:'#taxi-quarter-plan',corporate:'#corporate-quarter-plan'};
 const cards=[];
 let overviewPeriods=null;
 document.addEventListener('b2b-overview-periods',e=>{overviewPeriods=e.detail.map(p=>({lo:iso(p.start),hi:iso(p.end),label:p.label,full:p.label}));render()});

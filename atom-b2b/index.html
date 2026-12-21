@@ -1467,4 +1467,121 @@ function dynamic(){
 }
 dynamic();const mo=new MutationObserver(dynamic);
 for(const el of $$('#overview,#carsharing,#taxi,#corporate,#manager-activity'))mo.observe(el,{childList:true,subtree:true});
-})();</script></body></html>
+})();</script><style id="b2b-test-drive-style">
+.b2b-td.box{margin:12px 0}.b2b-td .td-head{display:flex;gap:8px 18px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.b2b-td .td-head h3{margin:0 0 3px}.b2b-td .td-filters{display:flex;gap:6px;flex-wrap:wrap}
+.b2b-td label{font-size:11px;color:#496467;display:grid;gap:2px}.b2b-td label[hidden]{display:none}.b2b-td select{font:inherit;color:#223a3b;background:#fff;border:1px solid #cbd9d9;border-radius:6px;padding:4px 6px}
+.b2b-td .td-metrics{display:flex;gap:8px 20px;align-items:center;flex-wrap:wrap;margin:7px 0}
+.b2b-td .td-metrics span{display:inline-flex;gap:6px;align-items:center;color:#496467}.b2b-td .td-metrics strong{color:#133638;font-size:18px}.b2b-td .td-metrics i{width:9px;height:9px;border-radius:3px}
+.b2b-td .td-a{background:#75b5b4}.b2b-td .td-b{background:#006b6c}
+.b2b-td .td-scroll{overflow:auto}.b2b-td .td-chart{position:relative;display:grid;grid-template-columns:repeat(var(--td-n),minmax(44px,1fr));gap:4px;padding-top:14px}
+.b2b-td .td-grid{position:absolute;inset:14px 0 25px;z-index:0;pointer-events:none;background:repeating-linear-gradient(to top,#e5eded 0 1px,transparent 1px 33.333%);border-top:1px solid #e5eded}
+.b2b-td .td-scale{position:absolute;top:0;right:2px;color:#496467;font-size:10px;line-height:1}
+.b2b-td .td-col{position:relative;z-index:1;min-width:0;text-align:center}.b2b-td .td-pair{display:flex;gap:4px;height:104px;align-items:flex-end;justify-content:center}
+.b2b-td .td-bar{display:block;width:clamp(7px,32%,23px);height:var(--td-h);border-radius:3px 3px 0 0}.b2b-td .td-period{display:block;margin:4px 0 0;white-space:nowrap;color:#496467;font-size:11px}
+.b2b-td details{margin-top:5px}.b2b-td details summary{font-size:12px;color:#315b5e}.b2b-td .td-table{width:100%;margin-top:6px;font-size:12px}.b2b-td .td-table th,.b2b-td .td-table td{padding:4px 6px}.b2b-td .td-table td:nth-child(2),.b2b-td .td-table td:nth-child(3){text-align:right}
+.b2b-td .td-note{font-size:11px;color:#496467;margin:6px 0 0}.b2b-td .td-help{background:#edf5f5;color:#00595a;border:0;border-radius:100%;width:18px;height:18px;font:700 11px/18px system-ui;cursor:help;position:relative;margin-left:4px;padding:0}
+.b2b-td .td-help:hover:after,.b2b-td .td-help:focus-visible:after{content:attr(data-tip);position:absolute;top:22px;left:-32px;z-index:10;width:min(70vw,250px);background:#143c3d;color:#fff;text-align:left;white-space:normal;border-radius:6px;padding:7px;font:12px/1.35 system-ui}
+</style>
+<script id="b2b-test-drive-script">
+(()=>{
+'use strict';
+if(document.getElementById('b2b-test-drives-overview'))return;
+const names={overview:'Весь B2B',carsharing:'Каршеринг',taxi:'Такси',corporate:'Корпораты',aggregators:'Канал «Агрегаторы»'};
+const segments=['carsharing','taxi','corporate'];
+const month=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
+const day=86400000, utc=(y,m,d)=>Date.UTC(y,m,d), iso=t=>new Date(t).toISOString().slice(0,10), parts=t=>iso(t).slice(5).split('-').reverse().join('.');
+const format=new Intl.NumberFormat('ru-RU');
+const state={grain:'month',year:2027,month:0,scope:'overview'};
+/* ДЕМО: один testDriveId = одна запись, без связи с реальными людьми, сделками или CRM.
+   scheduledFor — актуальная назначенная дата. Перенос заменяет эту дату, не создавая запись.
+   completedOn учитывается только для статуса completed. channel — отдельный признак, не сегмент. */
+const demo=[];
+for(const year of [2026,2027])for(let m=0;m<12;m++)segments.forEach((segment,s)=>{
+  const n=2+((m*3+s*5+(year-2026)*4)%7);
+  for(let i=0;i<n;i++){
+    const when=utc(year,m,2+((i*4+s*2+m)%26));
+    const k=(i+2*m+s+year)%12, status=k===0?'cancelled':k>=9?'scheduled':'completed';
+    const moved=k===5, scheduled=when+(moved?5*day:0);
+    demo.push({id:[year,m,s,i].join('-'),segment,channel:(i+m+s)%3===0?'aggregator':'direct',
+      scheduledFor:iso(scheduled),status,completedOn:status==='completed'?iso(scheduled+((i+m+s)%3)*day):null,
+      previousDate:moved?iso(when):null});
+  }
+});
+function buckets(grain,y,m){
+  const out=[], add=(lo,hi,label,full=label)=>out.push({lo:iso(lo),hi:iso(hi),label,full});
+  if(grain==='week'){
+    const from=utc(y,m,1), to=utc(y,m+1,1);
+    let at=from;
+    while(at<to){
+      const offset=(new Date(at).getUTCDay()+6)%7, end=Math.min(to,at+(7-offset)*day);
+      add(at,end,parts(at)+'–'+parts(end-day));at=end;
+    }
+  }else if(grain==='quarter'){
+    for(let i=0;i<4;i++)add(utc(y,i*3,1),utc(y,(i+1)*3,1),(i+1)+' кв.');
+  }else if(grain==='year'){
+    for(let i=2026;i<=y;i++)add(utc(i,0,1),utc(i+1,0,1),String(i));
+  }else{
+    for(let i=0;i<12;i++)add(utc(y,i,1),utc(y,i+1,1),month[i],month[i]+' '+y);
+  }
+  return out;
+}
+function aggregate(records,scope,periods){
+  const ids=new Map(records.map(r=>[r.id,r]));
+  const valid=[...ids.values()].filter(r=>segments.includes(r.segment)).filter(r=>scope==='overview'||(scope==='aggregators'?r.channel==='aggregator':r.segment===scope));
+  return periods.map(period=>{
+    const inPeriod=dt=>dt&&dt>=period.lo&&dt<period.hi;
+    let scheduled=0,done=0;
+    for(const r of valid){
+      if(r.status!=='cancelled'&&inPeriod(r.scheduledFor))scheduled++;
+      if(r.status==='completed'&&inPeriod(r.completedOn))done++;
+    }
+    return {...period,scheduled,done};
+  });
+}
+const selectors={overview:'#project-quarter-plan',carsharing:'#carsharing-quarter-plan',taxi:'#taxi-quarter-plan',corporate:'#corporate-quarter-plan',aggregators:'.sectiontop'};
+const cards=[];
+function select(key,label,values){
+  return '<label>'+label+'<select data-td-key="'+key+'">'+values.map(([value,name])=>'<option value="'+value+'">'+name+'</option>').join('')+'</select></label>';
+}
+const periods=[['week','Недели'],['month','Месяцы'],['quarter','Кварталы'],['year','Годы']];
+for(const [id,anchorQuery] of Object.entries(selectors)){
+  const section=document.getElementById(id);
+  if(!section)continue;
+  const anchor=section.querySelector(anchorQuery);
+  const el=document.createElement('div');
+  el.id='b2b-test-drives-'+id;el.className='box rowbox b2b-td';el.dataset.tdSection=id;
+  el.innerHTML='<div class="td-head"><div><h3>Тест-драйвы <span class="badge">Демо</span><button type="button" class="td-help" aria-label="Как считаются тест-драйвы" data-tip="Записано — по назначенной дате, без отменённых. Проведено — по фактической дате и статусу. Перенос не добавляет запись.">?</button></h3>'+
+    '<p class="td-note">Отдельно от сделок и воронки. '+(id==='aggregators'?'Здесь только записи через агрегаторов.':'Вымышленные записи, источник CRM не подключён.')+'</p></div>'+
+    '<div class="td-filters">'+(id==='overview'?select('scope','Срез',Object.entries(names)):'')+
+    select('grain','Период',periods)+select('year','Год',[[2026,'2026'],[2027,'2027']])+
+    select('month','Месяц',month.map((v,i)=>[i,v]))+'</div></div>'+
+    '<div class="td-metrics" aria-live="polite"></div><div class="td-scroll"></div>'+
+    '<details><summary>Числа по периодам</summary><table class="td-table"><thead><tr><th scope="col">Период</th><th scope="col">Записано</th><th scope="col">Проведено</th></tr></thead><tbody></tbody></table></details>'+
+    '<p class="td-note">Записано — по назначенной дате, без отменённых. Проведено — по дате фактического проведения. Агрегатор — канал, не четвёртая вертикаль. Записи по этому каналу уже входят в итог B2B.</p>'+
+    '<p class="td-note">Возможный источник: события с типом «Тест-драйв» в Альфа-Авто. Поля и статусы не сверены; в том числе будущие периоды здесь условны.</p>';
+  if(anchor&&anchor.parentElement===section){
+    if(id==='overview'||id==='aggregators')anchor.after(el);else anchor.before(el);
+  }else section.append(el);
+  el.addEventListener('change',e=>{
+    const k=e.target.dataset.tdKey;
+    if(k){state[k]=(k==='year'||k==='month')?Number(e.target.value):e.target.value;render();}
+  });
+  cards.push({id,el});
+}
+function render(){
+  const period=buckets(state.grain,state.year,state.month);
+  for(const {id,el} of cards){
+    const scope=id==='overview'?state.scope:id, rows=aggregate(demo,scope,period);
+    for(const sel of el.querySelectorAll('select[data-td-key]')){sel.value=state[sel.dataset.tdKey];if(sel.dataset.tdKey==='month')sel.parentElement.hidden=state.grain!=='week';}
+    const sum=k=>format.format(rows.reduce((n,r)=>n+r[k],0)), max=Math.max(1,...rows.map(r=>Math.max(r.scheduled,r.done)));
+    el.querySelector('.td-metrics').innerHTML='<span><i class="td-a"></i>Записано <strong>'+sum('scheduled')+'</strong></span><span><i class="td-b"></i>Проведено <strong>'+sum('done')+'</strong></span>';
+    el.querySelector('.td-scroll').innerHTML='<div class="td-chart" style="--td-n:'+rows.length+'" aria-hidden="true"><div class="td-grid"></div><span class="td-scale">Шкала: 0–'+max+'</span>'+
+      rows.map(r=>'<div class="td-col" title="'+r.full+': записано '+r.scheduled+', проведено '+r.done+'"><div class="td-pair">'+
+      '<i class="td-bar td-a" style="--td-h:'+r.scheduled/max*100+'%"></i><i class="td-bar td-b" style="--td-h:'+r.done/max*100+'%"></i></div><span class="td-period">'+r.label+'</span></div>').join('')+'</div>';
+    el.querySelector('tbody').innerHTML=rows.map(r=>'<tr><th scope="row">'+r.full+'</th><td>'+r.scheduled+'</td><td>'+r.done+'</td></tr>').join('');
+  }
+}
+render();
+})();
+</script></body></html>

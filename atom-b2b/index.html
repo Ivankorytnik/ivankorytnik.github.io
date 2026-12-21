@@ -232,8 +232,20 @@ for(const [group,entries] of groups){
  const bucketName=new Intl.DateTimeFormat('ru-RU',{timeZone:'UTC',month:'short'}),short=new Intl.DateTimeFormat('ru-RU',{timeZone:'UTC',day:'2-digit',month:'2-digit'}), metricSelect=document.getElementById('manager-metric'),anchorWrap=document.getElementById('manager-anchor-wrap');
  const seriesNames=['Сделки','Потенциал','Резерв','Выдано'];
  const markNumber=(node,v)=>node.dataset.countEnv=v===0?'zero':'positive';
- function buckets(t,mode){
+const iso=x=>new Date(x).toISOString().slice(0,10);
+ function mkEnd(anchorEl){
+  const lab=anchorEl.closest('label'),wrap=document.createElement('label'),inp=document.createElement('input');
+  wrap.append('По дату ',inp);inp.type='date';inp.min='2027-01-01';inp.max='2027-12-31';inp.setAttribute('aria-label','Конец периода по дням');wrap.hidden=true;lab.after(wrap);
+  const E={manual:false,last:anchorEl.value,
+   get(mode){if(mode!=='day')return undefined;if(anchorEl.value!==E.last){E.last=anchorEl.value;E.manual=false;}const a=Date.parse(anchorEl.value),b=Date.parse(inp.value);if(E.manual&&Number.isFinite(b)&&b>=a)return b;E.manual=false;return undefined;},
+   sync(mode,ps){wrap.hidden=mode!=='day';lab.firstChild.textContent=mode==='day'?'С даты ':'Дата в периоде ';if(mode==='day'){const a=Date.parse(anchorEl.value);inp.value=iso(ps.at(-1).b-DAY);inp.min=anchorEl.value;inp.max=iso(Math.min(a+30*DAY,endYear-DAY));}}};
+  inp.addEventListener('change',()=>{E.manual=true;anchorEl.dispatchEvent(new Event('change'));});
+  return E;
+ }
+ const EM=mkEnd(anchor);
+ function buckets(t,mode,endT){
   const month=new Date(t).getUTCMonth(),m0=utc(year,month),m1=utc(year,month+1);
+  if(mode==='day'){const stop=Math.min(Number.isFinite(endT)&&endT>=t?endT:t+6*DAY,t+30*DAY,endYear-DAY);return Array.from({length:(stop-t)/DAY+1},(_,i)=>({a:t+i*DAY,b:t+(i+1)*DAY,label:short.format(t+i*DAY)}));}
   if(mode==='day'){const w=span(t,'week'),start=Math.max(w[0],startYear),stop=Math.min(w[1],endYear);return Array.from({length:(stop-start)/DAY},(_,i)=>({a:start+i*DAY,b:start+(i+1)*DAY,label:short.format(start+i*DAY)}));}
   if(mode==='week'){const out=[];for(let a=m0;a<m1;){const b=Math.min(span(a,'week')[1],m1);out.push({a,b,label:short.format(a)+'–'+short.format(b-DAY)});a=b;}return out;}
   const k={month:1,quarter:3,half:6,year:12}[mode];return Array.from({length:12/k},(_,i)=>{const a=utc(year,i*k),b=utc(year,(i+1)*k);return {a,b,label:mode==='year'?String(year):mode==='half'?(i===0?'I':'II')+' пол. '+String(year).slice(2):mode==='quarter'?quarters[i]+' кв. '+String(year).slice(2):bucketName.format(a)+(mode==='month'?' '+String(year).slice(2):'')};});
@@ -246,7 +258,7 @@ function managerLine(ps,selected,series,title){
  const svgEl=(tag,attrs,text,parent=svg)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;parent.append(n);return n;};
  const max=Math.max(1,...selected.flatMap(i=>ps.map((_,j)=>series(i,j)))),step=Math.max(1,Math.ceil(max/3)),coord=(j,v)=>[l+cw*(j+.5),base-(base-top)*v/(step*3)];
  for(let i=0;i<=3;i++){const y=base-(base-top)*i/3;svgEl('line',{x1:l,x2:w-rt+8,y1:y,y2:y,stroke:'#e6eeee'});svgEl('text',{x:l-5,y:y+4,'text-anchor':'end'},fmt.format(i*step));}
- for(const [j,p] of ps.entries())svgEl('text',{x:coord(j,0)[0],y:base+19,'text-anchor':'middle'},p.label);
+ const every=Math.max(1,Math.ceil(ps.length/14));for(const [j,p] of ps.entries())if(j%every===0||j===ps.length-1)svgEl('text',{x:coord(j,0)[0],y:base+19,'text-anchor':'middle'},p.label);
  const ends=[];
  for(const i of selected){const color=managerColors[i],values=ps.map((_,j)=>series(i,j));ends.push([i,coord(ps.length-1,values.at(-1))[1],values.at(-1)]);
   svgEl('polyline',{points:values.map((v,j)=>coord(j,v).join(',')).join(' '),stroke:color,'data-series':i});
@@ -260,7 +272,7 @@ function managerLine(ps,selected,series,title){
   const mode=grain.value,needsDate=mode==='week'||mode==='day',t=needsDate?Date.parse(anchor.value):startYear;
   anchorWrap.hidden=!needsDate;
   if(!Number.isFinite(t)||t<startYear||t>=endYear){range.textContent='Выбери дату в 2027 году.';host.replaceChildren();scope.textContent='';return;}
-  const ps=buckets(t,mode),selected=names.map((_,i)=>i).filter(showOwner),metric=Number(metricSelect.value);
+  const ps=buckets(t,mode,EM.get(mode)),selected=names.map((_,i)=>i).filter(showOwner),metric=Number(metricSelect.value);EM.sync(mode,ps);
   const qty=()=>[0,0,0,0], data=names.map(()=>ps.map(qty));let missing=0;
   for(const r of rows){if(!showOwner(r.owner))continue;const j=ps.findIndex(p=>r.t>=p.a&&r.t<p.b);if(j<0)continue;const cell=data[r.owner][j];cell[0]++;cell[1]+=r.potential;cell[2]+=r.reserve;cell[3]+=r.issued;if(r.unknown)missing++;}
   range.textContent=dateFmt.format(ps[0].a)+' – '+dateFmt.format(ps.at(-1).b-DAY);
@@ -285,7 +297,7 @@ function managerLine(ps,selected,series,title){
 
  grain.addEventListener('change',render);anchor.addEventListener('change',render);render();
 
- const sel=document.getElementById('movement-grain'),date=document.getElementById('movement-anchor'),label=document.getElementById('movement-range'),graph=document.getElementById('movement-graph'),count=document.getElementById('movement-count'),list=document.getElementById('movement-list');
+ const sel=document.getElementById('movement-grain'),date=document.getElementById('movement-anchor'),label=document.getElementById('movement-range'),graph=document.getElementById('movement-graph'),count=document.getElementById('movement-count'),list=document.getElementById('movement-list');const EV=mkEnd(date);
  const stages=Array.from({length:11},(_,i)=>document.querySelector('#all-'+(i+1)+' summary')?.firstChild?.textContent?.trim()||String(i+1));
  const events=[],ids=new Set();
  for(const r of rows){
@@ -305,7 +317,7 @@ function managerLine(ps,selected,series,title){
  function renderMovement(){
    const mode=sel.value, needsDate=mode==='week'||mode==='day', t=needsDate?Date.parse(date.value):startYear;date.closest('label').hidden=!needsDate;
    if(!Number.isFinite(t)||t<startYear||t>=endYear){label.textContent='Выбери дату в 2027 году.';graph.replaceChildren();list.replaceChildren();count.textContent='';return;}
-   const ps=buckets(t,mode),a=ps[0].a,b=ps.at(-1).b;label.textContent=dateFmt.format(a)+' – '+dateFmt.format(b-DAY);
+   const ps=buckets(t,mode,EV.get(mode)),a=ps[0].a,b=ps.at(-1).b;EV.sync(mode,ps);label.textContent=dateFmt.format(a)+' – '+dateFmt.format(b-DAY);
    const selected=names.map((_,i)=>i).filter(showOwner),slice=events.filter(e=>e.t>=a&&e.t<b&&showOwner(e.owner)),values=names.map(()=>ps.map(()=>0));
    for(const e of slice){const j=ps.findIndex(p=>e.t>=p.a&&e.t<p.b);if(j>=0)values[e.owner][j]++;}
    graph.replaceChildren(selected.length?managerLine(ps,selected,(i,j)=>values[i][j],'Переходы по этапам воронки'):el('p','Выбери менеджеров.'));
@@ -316,7 +328,7 @@ function managerLine(ps,selected,series,title){
  }
  sel.addEventListener('change',renderMovement);date.addEventListener('change',renderMovement);renderMovement();
 
- const g=document.getElementById('activity-grain'),d=document.getElementById('activity-anchor'),activityRange=document.getElementById('activity-range'),type=document.getElementById('activity-type'),activityBody=document.getElementById('activity-summary'),foot=document.getElementById('activity-total'),activityList=document.getElementById('activity-list'),details=document.getElementById('activity-details'),badge=document.getElementById('activity-count');
+ const g=document.getElementById('activity-grain'),d=document.getElementById('activity-anchor'),activityRange=document.getElementById('activity-range'),type=document.getElementById('activity-type'),activityBody=document.getElementById('activity-summary'),foot=document.getElementById('activity-total'),activityList=document.getElementById('activity-list'),details=document.getElementById('activity-details'),badge=document.getElementById('activity-count');const EA=mkEnd(d);
  let activityDetailOwner=null,activityDetailStatus='all';
  const types=['Встреча','Звонок','Письмо'],activityTimeline=document.getElementById('activity-period-table');
  const subjects=[['Обсудили потребность в автомобилях','Сверили условия поставки'],['Уточнили объём и сроки','Согласовали следующий шаг'],['Отправили коммерческое предложение','Отправили материалы по сделке']];
@@ -332,7 +344,7 @@ function managerLine(ps,selected,series,title){
  function renderActivity(){
    const mode=g.value,needsDate=mode==='week'||mode==='day',t=needsDate?Date.parse(d.value):startYear;d.closest('label').hidden=!needsDate;
    if(!Number.isFinite(t)||t<startYear||t>=endYear){activityRange.textContent='Выбери дату в 2027 году.';for(const x of [activityBody,foot,activityList,activityTimeline])x.replaceChildren();badge.textContent='';return;}
-   const ps=buckets(t,mode),a=ps[0].a,b=ps.at(-1).b;activityRange.textContent=dateFmt.format(a)+' – '+dateFmt.format(b-DAY);
+   const ps=buckets(t,mode,EA.get(mode)),a=ps[0].a,b=ps.at(-1).b;EA.sync(mode,ps);activityRange.textContent=dateFmt.format(a)+' – '+dateFmt.format(b-DAY);
    const scoped=activities.filter(e=>e.t>=a&&e.t<b&&showOwner(e.owner)),value=names.map(()=>[0,0,0]),planned=names.map(()=>0),byPeriod=names.map(()=>ps.map(()=>[0,0]));
    for(const e of scoped){if(e.done)value[e.owner][e.kind]++;else planned[e.owner]++;const j=ps.findIndex(p=>e.t>=p.a&&e.t<p.b);if(j>=0)byPeriod[e.owner][j][e.done?0:1]++;}
    const totals=[0,0,0];

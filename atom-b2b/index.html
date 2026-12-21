@@ -1559,9 +1559,7 @@ for(const [id,anchorQuery] of Object.entries(selectors)){
     '<p class="td-note">Отдельно от сделок и воронки. '+(id==='aggregators'?'Здесь только записи через агрегаторов.':'Вымышленные записи, источник CRM не подключён.')+'</p></div>'+
     '<div class="td-filters">'+(id==='overview'?select('scope','Срез тест-драйвов',Object.entries(names)):select('grain','Период',periods)+select('year','Год',[[2026,'2026'],[2027,'2027']])+select('month','Месяц',month.map((v,i)=>[i,v])))+'</div></div>'+
     '<div class="td-metrics" aria-live="polite"></div><div class="td-scroll"></div>'+
-    '<details><summary>Числа по периодам</summary><table class="td-table"><thead><tr><th scope="col">Период</th><th scope="col">Записано</th><th scope="col">Проведено</th></tr></thead><tbody></tbody></table></details>'+
-    '<p class="td-note">Записано — по назначенной дате, без отменённых. Проведено — по дате фактического проведения. Агрегатор — канал, не четвёртая вертикаль. Записи по этому каналу уже входят в итог B2B.</p>'+
-    '<p class="td-note">Возможный источник: события с типом «Тест-драйв» в Альфа-Авто. Поля и статусы не сверены; в том числе будущие периоды здесь условны.</p>';
+    '<details><summary>Числа по периодам</summary><table class="td-table"><thead><tr><th scope="col">Период</th><th scope="col">Записано</th><th scope="col">Проведено</th></tr></thead><tbody></tbody></table></details>';
   const plan=id==='overview'?section.querySelector('#overview-quarter-chart'):null;
   if(plan){
     const stack=document.createElement('div');stack.className='overview-chart-stack';plan.before(stack);stack.append(plan,el);
